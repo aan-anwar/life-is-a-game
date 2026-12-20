@@ -79,6 +79,9 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(480px,94vw);background
 .ov{outline:3px dashed currentColor;outline-offset:-3px}
 .moods [data-dc]:not([data-dc="-"]){min-width:42px;border:2px solid rgba(128,128,128,.5)}
 .chip[draggable=true]{cursor:grab}
+.tabs{flex-wrap:wrap}.acts #hdel{margin-right:auto}
+.chc{margin-bottom:12px}.chc h3{margin:0}
+.ms{display:inline-block;font-size:12px;border:1px dashed currentColor;border-radius:999px;padding:1px 10px;margin:3px 4px 3px 0;opacity:.7}.ms.ok{opacity:1;border-style:solid;font-weight:700}
 .thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .thc{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left;cursor:pointer}
 .thc.on{box-shadow:0 0 0 3px var(--gold)}.thc b{display:block;margin-top:8px}.thc small{display:block;color:var(--mut)}
@@ -397,7 +400,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
 <div class="wrap">
 <header class="hero"><div class="bn" id="bn"></div>
   <div class="badge"><small>Lv</small><span id="lv">1</span></div>
-  <div class="pl"><div class="eye"><i></i>Player dashboard</div><h1>Life is a <em>game</em></h1><p>Setiap langkah kecil dihitung.</p>
+  <div class="pl"><div class="eye"><i></i>Player dashboard</div><h1>Life is a <em>game</em></h1><p id="qt"></p>
     <div class="bar"><i id="barf"></i></div>
     <div class="barl"><span id="exp"></span><span id="nxt"></span></div>
     <div class="sn"><span id="snt"></span><span class="sb"><i id="sni"></i></span></div></div>
@@ -405,7 +408,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
   <button id="gear">Atur</button>
 </header>
 <div id="stat"></div>
-<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">To-do</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
+<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">To-do</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="ch">Challenge</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
 <section id="cal">
   <div class="bar2">
     <div class="seg"><button class="vw on" data-v="bulan">Bulanan</button><button class="vw" data-v="minggu">Mingguan</button><button class="vw" data-v="hari">Harian</button></div>
@@ -430,6 +433,15 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
   <label>Catatan<textarea id="fc" placeholder="Hook, angle, lokasi, referensi..."></textarea></label>
   <label>Status<select id="fz"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang berjalan</option><option value="done">Selesai</option></select></label>
   <div class="acts"><button type="button" class="lk" id="del">Hapus</button><button type="button" class="lk" id="cx">Batal</button><button class="btn">Simpan quest</button></div>
+</form></dialog>
+
+<dialog id="chd"><form id="hf">
+  <h2 id="ht">Challenge baru</h2>
+  <label>Nama challenge<input id="hn" required placeholder="mis. 30 Hari Jalan Pagi"></label>
+  <div class="two"><label>Durasi (hari)<input type="number" id="hd" min="1" max="365" value="30" required></label><label>Mulai<input type="date" id="hs" required></label></div>
+  <label>Aturan<textarea id="hr" placeholder="Apa yang harus dipenuhi tiap hari?"></textarea></label>
+  <label>Milestone (satu per baris: nomor hari lalu nama)<textarea id="hm" placeholder="7 Seminggu pertama&#10;14 Dua minggu&#10;30 Selesai"></textarea></label>
+  <div class="acts"><button type="button" class="lk" id="hdel">Hapus</button><button type="button" class="lk" id="hcx">Batal</button><button class="btn">Simpan</button></div>
 </form></dialog>
 
 <dialog id="cfg">
@@ -464,9 +476,9 @@ const tp=q=>TP[q.tipe]||TP.Daily;
 const pts=q=>q.status==='done'?(PTS[q.kesulitan]||10):0;
 
 let URL_=SHEET_URL||localStorage.getItem('lig_url')||'';
-let S={q:[],j:{},p:{},dc:{},view:'bulan',date:today,filter:'Semua',tab:'kal'},E=null;
-try{const d=JSON.parse(localStorage.getItem('lig_data')||'null');if(d){S.q=d.q||[];S.j=d.j||{};S.p=d.p||{};S.dc=d.dc||{}}}catch(e){}
-const persist=()=>localStorage.setItem('lig_data',JSON.stringify({q:S.q,j:S.j,p:S.p,dc:S.dc}));
+let S={q:[],j:{},p:{},dc:{},ch:[],view:'bulan',date:today,filter:'Semua',tab:'kal'},E=null;
+try{const d=JSON.parse(localStorage.getItem('lig_data')||'null');if(d){S.q=d.q||[];S.j=d.j||{};S.p=d.p||{};S.dc=d.dc||{};S.ch=d.ch||[]}}catch(e){}
+const persist=()=>localStorage.setItem('lig_data',JSON.stringify({q:S.q,j:S.j,p:S.p,dc:S.dc,ch:S.ch}));
 const stat=t=>$('#stat').textContent=t;
 const clock=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 
@@ -479,7 +491,7 @@ async function pull(){
   if(!URL_){stat('Mode lokal: data tersimpan di browser ini');return}
   stat('Memuat dari Google Sheet...');
   try{const d=await(await fetch(URL_)).json();
-    S.q=d.quests;S.j={};d.journal.forEach(x=>S.j[x.tanggal]=x);if(d.profile){S.p={};d.profile.forEach(x=>S.p[x.key]=x.value);if(S.p.dc){try{S.dc=JSON.parse(S.p.dc)}catch(e){}}if(S.p.tema){applyTheme(S.p.tema);localStorage.setItem('lig_theme',S.p.tema)}}persist();render();stat('Tersinkron '+clock())}
+    S.q=d.quests;S.j={};d.journal.forEach(x=>S.j[x.tanggal]=x);if(d.profile){S.p={};d.profile.forEach(x=>S.p[x.key]=x.value);if(S.p.dc){try{S.dc=JSON.parse(S.p.dc)}catch(e){}}if(S.p.ch){try{S.ch=JSON.parse(S.p.ch)}catch(e){}}if(S.p.tema){applyTheme(S.p.tema);localStorage.setItem('lig_theme',S.p.tema)}}persist();render();stat('Tersinkron '+clock())}
   catch(e){stat('Gagal memuat dari sheet. Cek link Web App di Atur.')}
 }
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
@@ -498,7 +510,7 @@ function month(){
   const d=parse(S.date),s=mon(ymd(new Date(d.getFullYear(),d.getMonth(),1)));
   let h=HR.map(x=>`<div class="hd">${x}</div>`).join('');
   for(let i=0;i<42;i++){const t=add(s,i),dd=parse(t),l=on(t);
-    h+=`<div class="cell${dd.getMonth()!==d.getMonth()?' o':''}${dcl(t)}" data-d="${t}"><b class="${t===today?'td':''}">${dd.getDate()}</b>${l.slice(0,3).map(chip).join('')}${l.length>3?`<small>+${l.length-3} lagi</small>`:''}</div>`}
+    h+=`<div class="cell${dd.getMonth()!==d.getMonth()?' o':''}${dcl(t)}" data-d="${t}"><b class="${t===today?'td':''}">${dd.getDate()}</b>${l.map(chip).join('')}</div>`}
   return `<div class="grid">${h}</div><div class="lg"><span><i class="pill w">SANTAI</i>hari santai</span><span><i class="pill l">FOKUS</i>hari penting / personal</span><span><i class="pill p">DEADLINE</i>tayang / deadline</span></div>`;
 }
 function week(){
@@ -556,7 +568,7 @@ const dcl=t=>S.dc[t]?' dc-'+S.dc[t]:'';
 function setDC(t,c){if(c)S.dc[t]=c;else delete S.dc[t];persist();api({action:'profile',key:'dc',value:JSON.stringify(S.dc)});render()}
 const SEASON_START='2026-12-16',SEASON_WEEKS=13; // Season 43 Mobile Legends mulai 16 Des 2026; durasi 13 minggu (91 hari) mengikuti 2 season terakhir. Ubah angka ini kalau tanggal akhir resminya beda
 function seasonInfo(t){const L=SEASON_WEEKS*7,d=Math.round((parse(t)-parse(SEASON_START))/864e5);if(d<0)return{pre:-d};const i=Math.floor(d/L),k=d%L;return{n:i+1,w:Math.floor(k/7)+1,left:L-k,p:(k+1)/L*100}}
-function seasonUI(){const s=seasonInfo(today);$('#snt').textContent=s.pre?'Season 1 dimulai '+s.pre+' hari lagi':'Season '+s.n+' · Minggu '+s.w+'/'+SEASON_WEEKS+' · '+s.left+' hari lagi';$('#sni').style.width=(s.pre?0:s.p)+'%'}
+function seasonUI(){const s=seasonInfo(today),dd=Math.round((parse(today)-parse(SEASON_START))/864e5);$('#qt').textContent=(dd>=0?'Hari ke-'+(dd+1)+' · ':'')+QUOTES[((dd%QUOTES.length)+QUOTES.length)%QUOTES.length];$('#snt').textContent=s.pre?'Season 1 dimulai '+s.pre+' hari lagi':'Season '+s.n+' · Minggu '+s.w+'/'+SEASON_WEEKS+' · '+s.left+' hari lagi';$('#sni').style.width=(s.pre?0:s.p)+'%'}
 const THEMES=[['biru','Biru'],['ceria','Ceria'],['solo','Solo Leveling'],['frieren','Frieren'],['sims','The Sims'],['mc','Minecraft']];
 const TF={ceria:'family=Titan+One&family=Roboto+Slab:wght@500;700',solo:'family=Orbitron:wght@700&family=Rajdhani:wght@500;700',frieren:'family=Nunito:wght@500;800&family=Cormorant+Garamond:ital,wght@1,600',sims:'family=Nunito:wght@500;800',mc:'family=VT323&family=Press+Start+2P'};
 const curTheme=()=>localStorage.getItem('lig_theme')||'biru';
@@ -576,6 +588,7 @@ function events(){
   const wk={};Object.values(S.j).forEach(j=>{if(j.tanggal&&(j.bagus||j.belajar)){const m=mon(j.tanggal);(wk[m]=wk[m]||new Set()).add(j.tanggal)}});
   Object.keys(wk).forEach(m=>{if(wk[m].size>=REFL_MIN)E.push({d:m,rp:2,ap:2,act:1})});
   Object.keys(S.p).forEach(k=>{if(/^rev\d+$/.test(k)&&String(S.p[k]).trim())E.push({d:add(SEASON_START,(+k.slice(3)-1)*SEASON_WEEKS*7),rp:10,ap:40})});
+  S.ch.filter(c=>c.status==='co').forEach(c=>E.push({d:c.sel||c.mulai,rp:0,ap:CH_AP}));
   return E;
 }
 function rankInfo(){
@@ -604,6 +617,47 @@ function rankCard(){
 const TH_SW={biru:['#2B3AFF','#DCFF3C','#FF7BC8'],ceria:['#FF7552','#FFD23F','#3FD0E0'],solo:['#050816','#3D8CFF','#5CE1FF'],frieren:['#F4EFF9','#8E7CC3','#E8C77A'],sims:['#CFEFFF','#3FA12B','#FFD84D'],mc:['#4A3524','#7BC44B','#F9D342']};
 const TH_DESC={biru:'Biru royal, lime, dan pink',ceria:'Gaya kalender ilustrasi',solo:'Panel sistem gelap bercahaya',frieren:'Pastel lavender yang tenang',sims:'Panel biru dan hijau plumbob',mc:'Blok pixel 8-bit'};
 function temaTab(){return `<div class="dayhead"><h2>Tema tampilan</h2></div><div class="thg">${THEMES.map(([k,n])=>`<button class="thc${curTheme()===k?' on':''}" data-th="${k}"><span class="sw">${TH_SW[k].map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${n}</b><small>${TH_DESC[k]}</small></button>`).join('')}</div>`}
+const QUOTES=['Mulai dulu, sempurnanya belakangan.','Satu langkah kecil hari ini sudah cukup.','Konsisten itu bukan soal semangat, tapi soal tetap muncul.','Capek boleh. Istirahat sebentar, lalu lanjut lagi.','Progres kecil tetaplah progres.','Kamu nggak harus kuat setiap hari, cukup jangan menyerah.','Hari ini nggak harus sempurna, yang penting bergerak.','Jangan bandingkan bab pertamamu dengan bab kesepuluh orang lain.','Disiplin itu bentuk sayang pada dirimu di masa depan.','Satu quest selesai lebih baik daripada sepuluh yang cuma direncanakan.','Yang mengubahmu adalah hari-hari biasa yang diulang.','Kalau semangat turun, kecilkan targetnya, jangan hentikan langkahnya.','Kamu sudah sejauh ini. Itu bukan kebetulan.','Istirahat itu bagian dari perjalanan, bukan kegagalan.','Fokus ke proses, hasilnya akan ikut.','Mulai dari 5 menit. Biasanya setelah itu kamu lanjut sendiri.','Hari yang berat bukan hukuman, besok ada kesempatan baru.','Rayakan yang kecil, itu bahan bakar untuk yang besar.','Targetmu masih di sana. Kamu tinggal jalan ke arahnya.','Bukan secepat apa, tapi seberapa lama kamu tetap melangkah.','Hari ini halaman baru. Tulis satu baris yang kamu banggakan.','Kamu lebih mampu daripada yang kamu pikirkan saat lelah.','Satu keputusan baik hari ini mempermudah hari esok.','Kalau ragu, kerjakan bagian paling kecilnya dulu.','Konsistensi mengalahkan intensitas.','Boleh lambat, asal terus jalan.','Ingat lagi kenapa kamu mulai.','Kamu sedang membangun versi barumu. Sabar itu bagian dari prosesnya.','Satu centang hari ini adalah bukti bahwa kamu bisa.','Jaga energimu. Perjalanan ini panjang dan layak dinikmati.'];
+const CS={ns:'Not Started',ip:'In Progress',pa:'Paused',co:'Completed'},CH_AP=30;
+let EC=null;
+const saveCh=()=>{persist();api({action:'profile',key:'ch',value:JSON.stringify(S.ch)})};
+const chMs=c=>(c.ms||'').split('\n').map(l=>{const m=l.trim().match(/^(\d+)\s*[:\-]?\s*(.*)$/);return m?{d:+m[1],t:m[2]||'Milestone'}:null}).filter(Boolean);
+function chStreak(c){let k=0,d=c.ci.includes(today)?today:add(today,-1);while(c.ci.includes(d)){k++;d=add(d,-1)}return k}
+function chTab(){
+  const btn=(c,a,t,on)=>`<button class="lk${on?' on':''}" data-chi="${c.id}|${a}">${t}</button>`;
+  const cards=S.ch.map(c=>{
+    const n=c.ci.length,pr=Math.min(100,Math.round(n/c.hari*100)),did=c.ci.includes(today),ms=chMs(c);
+    const bt={ns:btn(c,'st','Mulai'),ip:btn(c,'ci',did?'✓ Sudah check-in (batalkan)':'Check-in hari ini',did)+btn(c,'pa','Pause')+btn(c,'fin','Selesaikan'),pa:btn(c,'rs','Lanjutkan'),co:''}[c.status];
+    return `<div class="pcard chc"><div class="dayhead" style="margin:0 0 6px"><h3>${esc(c.nama)}</h3><span class="f">${CS[c.status]}</span></div>
+    <small>${c.hari} hari · mulai ${c.mulai}</small><div class="pb" style="--c:var(--tm)"><i style="width:${pr}%"></i></div><small>${n}/${c.hari} check-in · streak ${chStreak(c)} hari</small>
+    ${c.aturan?`<p style="white-space:pre-wrap;margin:8px 0">${esc(c.aturan)}</p>`:''}
+    ${ms.length?`<div>${ms.map(m=>`<span class="ms${n>=m.d?' ok':''}">${n>=m.d?'✓ ':''}Hari ${m.d}: ${esc(m.t)}</span>`).join('')}</div>`:''}
+    <div class="moods" style="margin-top:8px">${bt}${btn(c,'re','Restart')}${btn(c,'ed','Ubah')}</div>
+    ${c.status==='co'?`<label>Final Review<textarea data-rv="${c.id}" placeholder="Apa yang berhasil, apa yang sulit, dan apa yang kupelajari?">${esc(c.review)}</textarea></label>`:''}</div>`}).join('');
+  const done=S.ch.filter(c=>c.status==='co');
+  return `<div class="dayhead"><h2>Challenge</h2><button class="btn" id="addCh">+ Challenge</button></div>`
+   +(cards||'<p class="empty">Belum ada challenge. Coba bikin satu, misalnya 7 Hari Tanpa Media Sosial atau 30 Hari Jalan Pagi.</p>')
+   +`<div class="pcard chc"><h3>Achievement</h3>${done.length?done.map(c=>`<span class="ms ok">★ ${esc(c.nama)}</span>`).join(''):'<small>Selesaikan challenge pertamamu untuk dapat achievement dan bonus '+CH_AP+' AP.</small>'}</div>`;
+}
+function openCh(c){EC=c||null;$('#ht').textContent=c?'Ubah challenge':'Challenge baru';$('#hn').value=c?c.nama:'';$('#hd').value=c?c.hari:30;$('#hs').value=c?c.mulai:today;$('#hr').value=c?c.aturan||'':'';$('#hm').value=c?c.ms||'':'';$('#hdel').hidden=!c;$('#chd').showModal()}
+function chAct(id,a){
+  const c=S.ch.find(x=>x.id===id);if(!c)return;
+  if(a==='ed'){openCh(c);return}
+  if(a==='st'){c.status='ip';c.mulai=today}
+  else if(a==='pa')c.status='pa';
+  else if(a==='rs')c.status='ip';
+  else if(a==='re'){c.status='ip';c.mulai=today;c.ci=[];delete c.sel}
+  else if(a==='fin'){c.status='co';c.sel=today}
+  else if(a==='ci'){const i=c.ci.indexOf(today);if(i>=0)c.ci.splice(i,1);else{c.ci.push(today);toast('Check-in hari ini tercatat')}}
+  if(c.status==='ip'&&c.ci.length>=c.hari){c.status='co';c.sel=today;toast('Challenge selesai! Bonus +'+CH_AP+' AP')}
+  saveCh();render();
+}
+$('#hf').addEventListener('submit',e=>{e.preventDefault();
+  const b={nama:$('#hn').value.trim(),hari:Math.max(1,+$('#hd').value||1),mulai:$('#hs').value,aturan:$('#hr').value.trim(),ms:$('#hm').value.trim()};
+  if(EC)Object.assign(EC,b);else S.ch.push(Object.assign({id:uid(),status:'ns',ci:[],review:''},b));
+  saveCh();$('#chd').close();render();toast('Challenge tersimpan')});
+$('#hcx').onclick=()=>$('#chd').close();
+$('#hdel').onclick=()=>{S.ch=S.ch.filter(x=>x.id!==EC.id);saveCh();$('#chd').close();render()};
 function title(){
   const d=parse(S.date);
   if(S.view==='bulan')return BLN[d.getMonth()]+' '+d.getFullYear();
@@ -618,7 +672,7 @@ function render(){
   $('#cal').hidden=S.tab!=='kal'&&S.tab!=='todo';$('#chips').hidden=S.tab!=='kal';
   if(S.tab==='kal'||S.tab==='todo')$('#ttl').textContent=title();
   if(S.tab==='kal'){$('#view').innerHTML=S.view==='bulan'?month():S.view==='minggu'?week():day()}
-  else $('#view').innerHTML=S.tab==='todo'?board():S.tab==='pf'?profil():S.tab==='tema'?temaTab():mains();
+  else $('#view').innerHTML=S.tab==='todo'?board():S.tab==='pf'?profil():S.tab==='tema'?temaTab():S.tab==='ch'?chTab():mains();
 }
 function nav(n){
   const d=parse(S.date);
@@ -667,6 +721,9 @@ document.addEventListener('click',e=>{
   else if(c.classList.contains('fl')){S.filter=c.dataset.f;render()}
   else if(c.id==='prev')nav(-1);else if(c.id==='next')nav(1);
   else if(c.id==='tod'){S.date=today;render()}
+  else if(c.id==='add'&&S.tab==='ch')openCh();
+  else if(c.id==='addCh')openCh();
+  else if(c.dataset.chi){const[i,a]=c.dataset.chi.split('|');chAct(i,a)}
   else if(c.id==='add')openM(null,{tipe:S.tab==='main'?'Main':S.tab==='todo'?SC[S.view]:'Daily'});
   else if(c.id==='addMain')openM(null,{tipe:'Main'});
   else if(c.id==='phb')$('#foto').click();
@@ -683,7 +740,7 @@ document.addEventListener('click',e=>{
   else if(c.dataset.e)openM(S.q.find(x=>x.id===c.dataset.e));
   else if(c.dataset.d){S.date=c.dataset.d;S.view='hari';render()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='rv'){const k='rev'+seasonInfo(today).n;S.p[k]=e.target.value;persist();api({action:'profile',key:k,value:S.p[k]});render()}if(e.target.id==='nm'){S.p.nama=e.target.value;persist();api({action:'profile',key:'nama',value:S.p.nama})}if(e.target.id==='foto')pickFoto(e.target.files[0]);if(e.target.id==='jb')saveJ({bagus:e.target.value});if(e.target.id==='jl')saveJ({belajar:e.target.value})});
+document.addEventListener('change',e=>{if(e.target.dataset.rv){const c=S.ch.find(x=>x.id===e.target.dataset.rv);if(c){c.review=e.target.value;saveCh()}}if(e.target.id==='rv'){const k='rev'+seasonInfo(today).n;S.p[k]=e.target.value;persist();api({action:'profile',key:k,value:S.p[k]});render()}if(e.target.id==='nm'){S.p.nama=e.target.value;persist();api({action:'profile',key:'nama',value:S.p.nama})}if(e.target.id==='foto')pickFoto(e.target.files[0]);if(e.target.id==='jb')saveJ({bagus:e.target.value});if(e.target.id==='jl')saveJ({belajar:e.target.value})});
 
 document.addEventListener('dragstart',e=>{const k=e.target.closest('.kc,.chip');if(k)e.dataTransfer.setData('text/plain',k.dataset.e||k.dataset.q)});
 document.addEventListener('dragover',e=>{const t=e.target.closest('.col,.cell,.wk');document.querySelectorAll('.ov').forEach(x=>x!==t&&x.classList.remove('ov'));if(t){e.preventDefault();t.classList.add('ov')}});
