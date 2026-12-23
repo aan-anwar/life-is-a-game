@@ -79,6 +79,9 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(480px,94vw);background
 .ov{outline:3px dashed currentColor;outline-offset:-3px}
 .moods [data-dc]:not([data-dc="-"]){min-width:42px;border:2px solid rgba(128,128,128,.5)}
 .chip[draggable=true]{cursor:grab}
+.col[data-p]{padding-top:18px}.col[data-p=do]{box-shadow:inset 0 6px 0 #E5484D}.col[data-p=sc]{box-shadow:inset 0 6px 0 #3E7BFA}.col[data-p=de]{box-shadow:inset 0 6px 0 #F5A524}.col[data-p=el]{box-shadow:inset 0 6px 0 #8A8F98}
+@media(min-width:641px){.kb.mx{grid-template-columns:1fr 1fr}}
+.kc.dn{opacity:.6}.kc.dn b{text-decoration:line-through}
 .tabs{flex-wrap:wrap}.acts #hdel{margin-right:auto}
 .chc{margin-bottom:12px}.chc h3{margin:0}
 .ms{display:inline-block;font-size:12px;border:1px dashed currentColor;border-radius:999px;padding:1px 10px;margin:3px 4px 3px 0;opacity:.7}.ms.ok{opacity:1;border-style:solid;font-weight:700}
@@ -408,7 +411,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
   <button id="gear">Atur</button>
 </header>
 <div id="stat"></div>
-<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">To-do</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="ch">Challenge</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
+<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">Prioritas</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="ch">Challenge</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
 <section id="cal">
   <div class="bar2">
     <div class="seg"><button class="vw on" data-v="bulan">Bulanan</button><button class="vw" data-v="minggu">Mingguan</button><button class="vw" data-v="hari">Harian</button></div>
@@ -430,6 +433,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
     <label id="lp">Platform konten<select id="fp"><option value="">-</option><option>Instagram</option><option>TikTok</option><option>YouTube</option></select></label></div>
   <label id="li">Turunan dari (induk)<select id="fi"></select></label>
   <div class="two" id="lr"><label>Ulangi<select id="fr"><option value="">Tidak</option><option value="h">Tiap hari</option><option value="m">Tiap minggu</option></select></label><label>Sampai<input type="date" id="fu"></label></div>
+  <label>Matriks prioritas<select id="fq"><option value="do">Do First (Penting &amp; Mendesak)</option><option value="sc" selected>Schedule (Penting &amp; Tidak Mendesak)</option><option value="de">Delegate (Tidak Penting &amp; Mendesak)</option><option value="el">Eliminate (Tidak Penting &amp; Tidak Mendesak)</option></select></label>
   <label>Catatan<textarea id="fc" placeholder="Hook, angle, lokasi, referensi..."></textarea></label>
   <label>Status<select id="fz"><option value="todo">Belum dikerjakan</option><option value="doing">Sedang berjalan</option><option value="done">Selesai</option></select></label>
   <div class="acts"><button type="button" class="lk" id="del">Hapus</button><button type="button" class="lk" id="cx">Batal</button><button class="btn">Simpan quest</button></div>
@@ -476,9 +480,9 @@ const tp=q=>TP[q.tipe]||TP.Daily;
 const pts=q=>q.status==='done'?(PTS[q.kesulitan]||10):0;
 
 let URL_=SHEET_URL||localStorage.getItem('lig_url')||'';
-let S={q:[],j:{},p:{},dc:{},ch:[],view:'bulan',date:today,filter:'Semua',tab:'kal'},E=null;
-try{const d=JSON.parse(localStorage.getItem('lig_data')||'null');if(d){S.q=d.q||[];S.j=d.j||{};S.p=d.p||{};S.dc=d.dc||{};S.ch=d.ch||[]}}catch(e){}
-const persist=()=>localStorage.setItem('lig_data',JSON.stringify({q:S.q,j:S.j,p:S.p,dc:S.dc,ch:S.ch}));
+let S={q:[],j:{},p:{},dc:{},ch:[],pr:{},view:'bulan',date:today,filter:'Semua',tab:'kal'},E=null;
+try{const d=JSON.parse(localStorage.getItem('lig_data')||'null');if(d){S.q=d.q||[];S.j=d.j||{};S.p=d.p||{};S.dc=d.dc||{};S.ch=d.ch||[];S.pr=d.pr||{}}}catch(e){}
+const persist=()=>localStorage.setItem('lig_data',JSON.stringify({q:S.q,j:S.j,p:S.p,dc:S.dc,ch:S.ch,pr:S.pr}));
 const stat=t=>$('#stat').textContent=t;
 const clock=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 
@@ -491,7 +495,7 @@ async function pull(){
   if(!URL_){stat('Mode lokal: data tersimpan di browser ini');return}
   stat('Memuat dari Google Sheet...');
   try{const d=await(await fetch(URL_)).json();
-    S.q=d.quests;S.j={};d.journal.forEach(x=>S.j[x.tanggal]=x);if(d.profile){S.p={};d.profile.forEach(x=>S.p[x.key]=x.value);if(S.p.dc){try{S.dc=JSON.parse(S.p.dc)}catch(e){}}if(S.p.ch){try{S.ch=JSON.parse(S.p.ch)}catch(e){}}if(S.p.tema){applyTheme(S.p.tema);localStorage.setItem('lig_theme',S.p.tema)}}persist();render();stat('Tersinkron '+clock())}
+    S.q=d.quests;S.j={};d.journal.forEach(x=>S.j[x.tanggal]=x);if(d.profile){S.p={};d.profile.forEach(x=>S.p[x.key]=x.value);if(S.p.dc){try{S.dc=JSON.parse(S.p.dc)}catch(e){}}if(S.p.ch){try{S.ch=JSON.parse(S.p.ch)}catch(e){}}if(S.p.pr){try{S.pr=JSON.parse(S.p.pr)}catch(e){}}if(S.p.tema){applyTheme(S.p.tema);localStorage.setItem('lig_theme',S.p.tema)}}persist();render();stat('Tersinkron '+clock())}
   catch(e){stat('Gagal memuat dari sheet. Cek link Web App di Atur.')}
 }
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)}
@@ -541,14 +545,18 @@ function mains(){
 }
 function desc(id){const o=[],seen=new Set([id]),st=[id];while(st.length){const c=st.pop();S.q.forEach(k=>{if(k.induk===c&&!seen.has(k.id)){seen.add(k.id);o.push(k);st.push(k.id)}})}return o}
 function setS(q,n){q.status=n;persist();api({action:'upsert',rows:[q]});render();if(n==='done')toast('+'+(PTS[q.kesulitan]||10)+' EXP')}
+const PRI=[['do','Do First','Penting & Mendesak'],['sc','Schedule','Penting & Tidak Mendesak'],['de','Delegate','Tidak Penting & Mendesak'],['el','Eliminate','Tidak Penting & Tidak Mendesak']],PN={do:'Do First',sc:'Schedule',de:'Delegate',el:'Eliminate'},PLEG={hi:'do',md:'sc',lo:'el'};
+const pri=q=>{const v=S.pr[q.id];return PN[v]?v:(PLEG[v]||'sc')};
+const savePr=()=>{persist();api({action:'profile',key:'pr',value:JSON.stringify(S.pr)})};
+function setP(q,n){S.pr[q.id]=n;savePr();render();toast('Prioritas '+PN[n])}
 function board(){
   const sc=SC[S.view],d=parse(S.date);let a=S.date,b=S.date;
   if(sc==='Weekly'){a=mon(S.date);b=add(a,6)}
   if(sc==='Monthly'){a=ymd(new Date(d.getFullYear(),d.getMonth(),1));b=ymd(new Date(d.getFullYear(),d.getMonth()+1,0))}
   const l=S.q.filter(q=>(sc==='Daily'?['Daily','Side','Event'].includes(q.tipe):q.tipe===sc)&&q.tanggal>=a&&q.tanggal<=b);
-  return `<div class="kb">${[['todo','Belum dikerjakan'],['doing','Sedang berjalan'],['done','Selesai']].map(([s,n])=>{
-    const x=l.filter(q=>(q.status||'todo')===s);
-    return `<div class="col" data-s="${s}"><h3>${n} <span>${x.length}</span></h3>${x.map(q=>`<div class="kc" draggable="true" data-e="${q.id}" style="--c:${KC[q.kategori]||'#888'}"><b>${esc(q.judul)}</b><small>${esc([q.kategori,q.tanggal.slice(5),q.kesulitan].filter(Boolean).join(' · '))}</small><div class="mv"><button data-mv="${q.id}|-1" ${s==='todo'?'disabled':''} aria-label="Mundur">‹</button><button data-mv="${q.id}|1" ${s==='done'?'disabled':''} aria-label="Maju">›</button></div></div>`).join('')||'<small class="mt">Kosong</small>'}</div>`}).join('')}</div>`;
+  return `<div class="kb mx">${PRI.map(([p,n,sub])=>{
+    const x=l.filter(q=>pri(q)===p).sort((u,v)=>(u.status==='done')-(v.status==='done')||(u.jam||'99').localeCompare(v.jam||'99'));
+    return `<div class="col" data-p="${p}"><h3>${n} <span>${x.length}</span></h3><small class="mt">${sub}</small>${x.map(q=>`<div class="kc${q.status==='done'?' dn':''}" draggable="true" data-e="${q.id}" style="--c:${KC[q.kategori]||'#888'}"><b>${esc(q.judul)}</b><small>${esc([q.kategori,q.tanggal.slice(5),q.jam,q.kesulitan].filter(Boolean).join(' · '))}</small><div class="mv"><button class="ck${q.status==='done'?' on':''}" data-t="${q.id}" aria-label="Tandai selesai" style="--c:var(--tm)">${q.status==='done'?'✓':''}</button><span style="flex:1"></span><button data-mv="${q.id}|-1" ${p==='do'?'disabled':''} aria-label="Kuadran sebelumnya">‹</button><button data-mv="${q.id}|1" ${p==='el'?'disabled':''} aria-label="Kuadran berikutnya">›</button></div></div>`).join('')||'<small class="mt">Kosong</small>'}</div>`}).join('')}</div>`;
 }
 function radar(v){
   const mx=Math.max(50,...v),R=95,pt=(i,r)=>{const a=(i*360/KAT.length-90)*Math.PI/180;return [150+r*Math.cos(a),150+r*Math.sin(a)]};
@@ -694,7 +702,7 @@ function openM(q,def){
   $('#fi').innerHTML='<option value="">Tidak ada</option>'+S.q.filter(x=>x.tipe==='Main'&&(!q||x.id!==q.id)).map(x=>`<option value="${x.id}">${esc(x.judul)}</option>`).join('');
   $('#fj').value=v.judul||'';$('#ft').value=v.tipe;$('#fk').value=v.kategori||'Life';$('#fd').value=v.tanggal;
   $('#fh').value=v.jam||'';$('#fs').value=v.kesulitan||'Sedang';$('#fp').value=v.platform||'';$('#fi').value=v.induk||'';
-  $('#fc').value=v.catatan||'';$('#fz').value=v.status||'todo';$('#fr').value='';$('#fu').value='';
+  $('#fc').value=v.catatan||'';$('#fz').value=v.status||'todo';$('#fq').value=q?pri(q):'sc';$('#fr').value='';$('#fu').value='';
   $('#lr').hidden=!!q;$('#del').hidden=!q;fvis(v.induk||'');$('#m').showModal();
 }
 $('#f').addEventListener('submit',e=>{
@@ -706,11 +714,11 @@ $('#f').addEventListener('submit',e=>{
   else{const r=$('#fr').value,step=r==='m'?7:1,end=r?($('#fu').value||add(b.tanggal,r==='m'?49:13)):b.tanggal;let t=b.tanggal;
     do{rows.push(Object.assign({},b,{id:uid(),tanggal:t}));t=add(t,step)}while(r&&t<=end&&rows.length<60);
     S.q.push(...rows)}
-  S.date=rows[0].tanggal;persist();api({action:'upsert',rows});$('#m').close();render();
+  rows.forEach(r=>S.pr[r.id]=$('#fq').value);S.date=rows[0].tanggal;savePr();api({action:'upsert',rows});$('#m').close();render();
   toast(rows.length>1?rows.length+' quest dibuat':'Quest tersimpan');
 });
 $('#cx').onclick=()=>$('#m').close();
-$('#del').onclick=()=>{S.q=S.q.filter(x=>x.id!==E.id);persist();api({action:'delete',id:E.id});$('#m').close();render();toast('Quest dihapus')};
+$('#del').onclick=()=>{S.q=S.q.filter(x=>x.id!==E.id);delete S.pr[E.id];savePr();api({action:'delete',id:E.id});$('#m').close();render();toast('Quest dihapus')};
 
 function saveJ(p){const t=S.date;S.j[t]=Object.assign({tanggal:t,mood:'',bagus:'',belajar:''},S.j[t],p);persist();api({action:'journal',row:S.j[t]})}
 
@@ -735,7 +743,7 @@ document.addEventListener('click',e=>{
     persist();api({action:'upsert',rows:[q]});render();if(q.status==='done')toast('+'+(PTS[q.kesulitan]||10)+' EXP')}
   else if(c.dataset.th)setTheme(c.dataset.th);
   else if(c.dataset.dc)setDC(S.date,c.dataset.dc==='-'?'':c.dataset.dc);
-  else if(c.dataset.mv){const[id,dv]=c.dataset.mv.split('|'),q=S.q.find(x=>x.id===id),o=['todo','doing','done'];setS(q,o[Math.max(0,Math.min(2,o.indexOf(q.status||'todo')+Number(dv)))])}
+  else if(c.dataset.mv){const[id,dv]=c.dataset.mv.split('|'),q=S.q.find(x=>x.id===id),o=['do','sc','de','el'];setP(q,o[Math.max(0,Math.min(3,o.indexOf(pri(q))+Number(dv)))])}
   else if(c.dataset.m){const j=S.j[S.date]||{};saveJ({mood:j.mood===c.dataset.m?'':c.dataset.m});render()}
   else if(c.dataset.e)openM(S.q.find(x=>x.id===c.dataset.e));
   else if(c.dataset.d){S.date=c.dataset.d;S.view='hari';render()}
@@ -745,7 +753,7 @@ document.addEventListener('change',e=>{if(e.target.dataset.rv){const c=S.ch.find
 document.addEventListener('dragstart',e=>{const k=e.target.closest('.kc,.chip');if(k)e.dataTransfer.setData('text/plain',k.dataset.e||k.dataset.q)});
 document.addEventListener('dragover',e=>{const t=e.target.closest('.col,.cell,.wk');document.querySelectorAll('.ov').forEach(x=>x!==t&&x.classList.remove('ov'));if(t){e.preventDefault();t.classList.add('ov')}});
 document.addEventListener('drop',e=>{const t=e.target.closest('.col,.cell,.wk');if(!t)return;e.preventDefault();const q=S.q.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!q)return;
-  if(t.dataset.s){if((q.status||'todo')!==t.dataset.s)setS(q,t.dataset.s)}
+  if(t.dataset.p){if(pri(q)!==t.dataset.p)setP(q,t.dataset.p)}
   else if(t.dataset.d&&t.dataset.d!==q.tanggal){q.tanggal=t.dataset.d;persist();api({action:'upsert',rows:[q]});render();toast('Quest dipindah ke '+t.dataset.d.slice(5).split('-').reverse().join('/'))}
   else render()});
 document.addEventListener('dragend',()=>document.querySelectorAll('.ov').forEach(x=>x.classList.remove('ov')));
