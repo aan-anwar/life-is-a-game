@@ -79,6 +79,12 @@ dialog{border:0;border-radius:20px;padding:20px;width:min(480px,94vw);background
 .ov{outline:3px dashed currentColor;outline-offset:-3px}
 .moods [data-dc]:not([data-dc="-"]){min-width:42px;border:2px solid rgba(128,128,128,.5)}
 .chip[draggable=true]{cursor:grab}
+.mp{width:100%;max-width:640px;display:block;margin:6px 0}
+.sg{stroke:currentColor;stroke-opacity:.35;stroke-width:5;stroke-dasharray:2 10;stroke-linecap:round}.sg.d{stroke:var(--tm);stroke-opacity:1;stroke-dasharray:none}
+.mn{fill:var(--card,#fff);stroke:currentColor;stroke-opacity:.5;stroke-width:3}.mn.d{fill:var(--tm);stroke:var(--tm);stroke-opacity:1}
+.mn.c{stroke:var(--gold);stroke-opacity:1;animation:pu 1.6s ease-in-out infinite}@keyframes pu{50%{stroke-width:8}}
+.nt{font-size:15px;font-weight:800;fill:currentColor;pointer-events:none}.nt.d{fill:#111}.nl{font-size:12px;font-weight:700;fill:currentColor}.ns{font-size:10.5px;fill:currentColor;opacity:.7}.pin{fill:var(--gold)}
+@media(prefers-reduced-motion:reduce){.mn.c{animation:none}}
 .col[data-p]{padding-top:18px}.col[data-p=do]{box-shadow:inset 0 6px 0 #E5484D}.col[data-p=sc]{box-shadow:inset 0 6px 0 #3E7BFA}.col[data-p=de]{box-shadow:inset 0 6px 0 #F5A524}.col[data-p=el]{box-shadow:inset 0 6px 0 #8A8F98}
 @media(min-width:641px){.kb.mx{grid-template-columns:1fr 1fr}}
 .kc.dn{opacity:.6}.kc.dn b{text-decoration:line-through}
@@ -411,7 +417,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
   <button id="gear">Atur</button>
 </header>
 <div id="stat"></div>
-<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">Prioritas</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="ch">Challenge</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
+<nav class="tabs"><button class="tab on" data-t="kal">Kalender</button><button class="tab" data-t="todo">Prioritas</button><button class="tab" data-t="main">Main Quest</button><button class="tab" data-t="map">Peta</button><button class="tab" data-t="ch">Challenge</button><button class="tab" data-t="pf">Profil</button><button class="tab" data-t="tema">Tema</button></nav>
 <section id="cal">
   <div class="bar2">
     <div class="seg"><button class="vw on" data-v="bulan">Bulanan</button><button class="vw" data-v="minggu">Mingguan</button><button class="vw" data-v="hari">Harian</button></div>
@@ -430,7 +436,7 @@ dialog{background:#C6C6C6;color:#1E1E1E;border:3px solid #000000;box-shadow:inse
   <div class="two"><label>Jenis<select id="ft"></select></label><label>Kategori<select id="fk"></select></label></div>
   <div class="two"><label>Tanggal<input type="date" id="fd" required></label><label>Jam<input type="time" id="fh"></label></div>
   <div class="two"><label>Tingkat<select id="fs"><option>Mudah</option><option>Sedang</option><option>Sulit</option></select></label>
-    <label id="lp">Platform konten<select id="fp"><option value="">-</option><option>Instagram</option><option>TikTok</option><option>YouTube</option></select></label></div>
+    <label id="lp">Status progres konten<select id="fp"><option value="">-</option><option>Writing</option><option>Shooting</option><option>Editing</option><option>Uploaded</option></select></label></div>
   <label id="li">Turunan dari (induk)<select id="fi"></select></label>
   <div class="two" id="lr"><label>Ulangi<select id="fr"><option value="">Tidak</option><option value="h">Tiap hari</option><option value="m">Tiap minggu</option></select></label><label>Sampai<input type="date" id="fu"></label></div>
   <label>Matriks prioritas<select id="fq"><option value="do">Do First (Penting &amp; Mendesak)</option><option value="sc" selected>Schedule (Penting &amp; Tidak Mendesak)</option><option value="de">Delegate (Tidak Penting &amp; Mendesak)</option><option value="el">Eliminate (Tidak Penting &amp; Tidak Mendesak)</option></select></label>
@@ -666,6 +672,25 @@ $('#hf').addEventListener('submit',e=>{e.preventDefault();
   saveCh();$('#chd').close();render();toast('Challenge tersimpan')});
 $('#hcx').onclick=()=>$('#chd').close();
 $('#hdel').onclick=()=>{S.ch=S.ch.filter(x=>x.id!==EC.id);saveCh();$('#chd').close();render()};
+function mapTab(){
+  const mn=S.q.filter(q=>q.tipe==='Main').sort((a,b)=>(a.tanggal||'').localeCompare(b.tanggal||''));
+  return `<div class="dayhead"><h2>Peta Milestone</h2></div>`+(mn.length?mn.map(mapCard).join(''):'<p class="empty">Belum ada Main Quest. Buat satu di tab Main Quest, lalu tambahkan Monthly Quest sebagai milestone-nya.</p>');
+}
+function mapCard(M){
+  const ms=S.q.filter(q=>q.tipe==='Monthly'&&q.induk===M.id).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+  const nodes=[{t:'Start',done:true},...ms.map(q=>{const k=desc(q.id),d=k.filter(z=>z.status==='done').length;return{q,t:q.judul,done:q.status==='done',sub:q.tanggal.slice(5)+(k.length?' · '+d+'/'+k.length:'')}}),{q:M,t:M.judul,done:M.status==='done',goal:1,sub:M.tanggal?M.tanggal.slice(5):''}];
+  const W=3,pos=nodes.map((_,i)=>{const r=Math.floor(i/W),c=i%W;return[80+(r%2?W-1-c:c)*160,60+r*130]});
+  const H=60+Math.floor((nodes.length-1)/W)*130+75,cur=nodes.findIndex(n=>!n.done),last=cur<0?nodes.length-1:cur-1;
+  const dn=ms.filter(q=>q.status==='done').length,pct=ms.length?Math.round(dn/ms.length*100):(M.status==='done'?100:0);
+  const seg=nodes.slice(1).map((n,j)=>{const a=pos[j],b=pos[j+1];return `<line class="sg${n.done?' d':''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`}).join('');
+  const dots=nodes.map((n,i)=>{const[x,y]=pos[i];return `<g${n.q?` data-e="${n.q.id}" style="cursor:pointer"`:''}><circle class="mn${n.done?' d':''}${i===cur?' c':''}" cx="${x}" cy="${y}" r="${n.goal?26:22}"/><text class="nt${n.done?' d':''}" x="${x}" y="${y+5}" text-anchor="middle">${n.goal?'★':n.done?'✓':i}</text><text class="nl" x="${x}" y="${y+46}" text-anchor="middle">${esc(n.t.length>16?n.t.slice(0,15)+'…':n.t)}</text>${n.sub?`<text class="ns" x="${x}" y="${y+60}" text-anchor="middle">${esc(n.sub)}</text>`:''}</g>`}).join('');
+  const [px,py]=pos[last];
+  return `<div class="pcard chc"><div class="dayhead" style="margin:0 0 4px"><h3>${esc(M.judul)}</h3><span class="f">${pct}%</span></div>
+  <small>${dn}/${ms.length} milestone selesai${M.tanggal?' · target '+M.tanggal:''}</small>
+  ${ms.length?'':'<small>Belum ada milestone. Tambahkan Monthly Quest sebagai pos di jalur ini.</small>'}
+  <svg class="mp" viewBox="0 0 480 ${H}" role="img" aria-label="Peta milestone ${esc(M.judul)}">${seg}${dots}<polygon class="pin" points="${px-8},${py-44} ${px+8},${py-44} ${px},${py-30}"/></svg>
+  <div class="moods"><button class="lk" data-ms="${M.id}">+ Milestone</button></div></div>`;
+}
 function title(){
   const d=parse(S.date);
   if(S.view==='bulan')return BLN[d.getMonth()]+' '+d.getFullYear();
@@ -680,7 +705,7 @@ function render(){
   $('#cal').hidden=S.tab!=='kal'&&S.tab!=='todo';$('#chips').hidden=S.tab!=='kal';
   if(S.tab==='kal'||S.tab==='todo')$('#ttl').textContent=title();
   if(S.tab==='kal'){$('#view').innerHTML=S.view==='bulan'?month():S.view==='minggu'?week():day()}
-  else $('#view').innerHTML=S.tab==='todo'?board():S.tab==='pf'?profil():S.tab==='tema'?temaTab():S.tab==='ch'?chTab():mains();
+  else $('#view').innerHTML=S.tab==='todo'?board():S.tab==='pf'?profil():S.tab==='tema'?temaTab():S.tab==='ch'?chTab():S.tab==='map'?mapTab():mains();
 }
 function nav(n){
   const d=parse(S.date);
@@ -741,6 +766,7 @@ document.addEventListener('click',e=>{
   else if(c.dataset.t&&c.classList.contains('ck')){
     const q=S.q.find(x=>x.id===c.dataset.t);q.status=q.status==='done'?'todo':'done';
     persist();api({action:'upsert',rows:[q]});render();if(q.status==='done')toast('+'+(PTS[q.kesulitan]||10)+' EXP')}
+  else if(c.dataset.ms)openM(null,{tipe:'Monthly',induk:c.dataset.ms});
   else if(c.dataset.th)setTheme(c.dataset.th);
   else if(c.dataset.dc)setDC(S.date,c.dataset.dc==='-'?'':c.dataset.dc);
   else if(c.dataset.mv){const[id,dv]=c.dataset.mv.split('|'),q=S.q.find(x=>x.id===id),o=['do','sc','de','el'];setP(q,o[Math.max(0,Math.min(3,o.indexOf(pri(q))+Number(dv)))])}
